@@ -127,12 +127,14 @@ CREATE TABLE `product_list` (
 --
 
 INSERT INTO `product_list` (`id`, `category_id`, `name`, `description`, `price`, `img_path`, `status`) VALUES
-(1, 3, 'Diet Coke', 'In Can', 20, '1600652160_diet_coke.jpg', 1),
-(3, 3, 'Lemon Iced Tea', 'Sample', 15, '1600652520_lemon iced tea.jpg', 1),
-(4, 4, 'Chicken', 'Sample only', 150, '1600652880_chicken.jpg', 1),
-(5, 3, 'Steak', 'Sample 2', 200, '1600652880_steak.jpg', 1),
-(6, 4, 'Chicken2', 'Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry’s standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.', 250, '1600656600_checken2.jpg', 1),
-(7, 4, 'Food 101', 'Ut volutpat arcu sed ex sagittis, non pulvinar justo euismod. Mauris ligula urna, tristique ut nisi in, gravida fermentum sapien. Duis feugiat pulvinar tellus nec lacinia. Ut non erat vitae arcu bibendum elementum quis in est. Aliquam vel tristique massa. Vivamus lacinia massa nisl, molestie consectetur ex lobortis in. Nulla blandit nulla in purus luctus dictum. Quisque orci ligula, rhoncus sit amet justo at, consectetur dignissim eros.', 55, '1673245740_food-bg.jpg', 1);
+(1, 1, 'Chocolate Cake', 'Professionally baked and creamed whole cake', 25.50, 'chocolate_cake.jpg', 1),
+(2, 2, 'Donut', 'Freshly baked chocolate donut', 7.50, 'donut.jpg', 1),
+(3, 2, 'Eclair', 'Cream filled chocolate eclair', 7.00, 'eclair.jpg', 1),
+(4, 3, 'Latte', 'Freshly brewed coffee latte', 16.00, 'latte.jpg', 1),
+(5, 3, 'Lemon Iced Tea', 'Refreshing lemon iced tea', 10.00, 'lemon_tea.jpg', 1),
+(6, 3, 'Mocha', 'Rich chocolate coffee mocha', 15.00, 'mocha.jpg', 1),
+(7, 4, 'Tiramisu', 'Classic Italian tiramisu dessert', 15.50, 'tiramisu.jpg', 1),
+(8, 4, 'Vanilla Slice', 'Creamy vanilla slice pastry', 9.50, 'vanilla_slice.jpg', 1);
 
 -- --------------------------------------------------------
 
