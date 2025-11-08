@@ -104,6 +104,25 @@ class TestEcommerceOrder(unittest.TestCase):
             time.sleep(0.2)
         except:
             pass
+    
+    def close_modal(self):
+        """Close any open modals"""
+        try:
+            # Try to find and click the close button
+            close_button = self.driver.find_element(By.CSS_SELECTOR, "#uni_modal_right .close")
+            close_button.click()
+            time.sleep(0.5)
+        except:
+            # If close button doesn't work, use JavaScript to hide modal
+            try:
+                self.driver.execute_script("""
+                    $('#uni_modal_right').modal('hide');
+                    $('.modal-backdrop').remove();
+                    $('body').removeClass('modal-open');
+                """)
+                time.sleep(0.5)
+            except:
+                pass
 
     def save_screenshot(self, filename):
         """Take a screenshot starting from the calculation box container"""
@@ -287,7 +306,11 @@ class TestEcommerceOrder(unittest.TestCase):
                             
                             # Remove preloader after adding to cart (AJAX completes)
                             self.remove_preloader()
-                            time.sleep(1)
+                            time.sleep(0.5)
+                            
+                            # Close the modal
+                            self.close_modal()
+                            time.sleep(0.5)
                         
                     except (NoSuchElementException, TimeoutException) as e:
                         pass
