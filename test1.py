@@ -301,10 +301,32 @@ class TestEcommerceOrder(unittest.TestCase):
                             
                             # Add to cart
                             add_to_cart_btn = self.driver.find_element(By.ID, 'add_to_cart_modal')
+                            
+                            # Enable console logging to debug AJAX
+                            self.driver.execute_script("""
+                                console.log('About to click Add to Cart');
+                                window.ajaxSuccess = false;
+                                $(document).ajaxComplete(function(event, xhr, settings) {
+                                    console.log('AJAX completed:', settings.url, 'Status:', xhr.status, 'Response:', xhr.responseText);
+                                    if (settings.url.indexOf('add_to_cart') > -1) {
+                                        window.ajaxSuccess = (xhr.responseText == '1');
+                                    }
+                                });
+                            """)
+                            
                             add_to_cart_btn.click()
                             
                             # Wait longer for AJAX to complete - this is critical!
-                            time.sleep(3)
+                            time.sleep(5)
+                            
+                            # Check if AJAX succeeded
+                            ajax_success = self.driver.execute_script("return window.ajaxSuccess;")
+                            print(f"    AJAX Success: {ajax_success}")
+                            
+                            # Get console logs
+                            logs = self.driver.get_log('browser')
+                            for log in logs[-5:]:  # Last 5 logs
+                                print(f"    Browser Log: {log}")
                             
                             # Remove preloader after adding to cart (AJAX completes)
                             self.remove_preloader()
