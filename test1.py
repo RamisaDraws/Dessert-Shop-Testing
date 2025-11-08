@@ -27,8 +27,8 @@ class TestEcommerceOrder(unittest.TestCase):
             self.base_url = "http://localhost:8000"
         else:
             # Configuration for local Windows testing
-            options.binary_location = "chrome-win32/chrome.exe"
-            chromedriver_path = "chromedriver-win32/chromedriver.exe"
+            options.binary_location = r"C:\Users\ramis\OneDrive\Desktop\testing\chrome-win32\chrome.exe"
+            chromedriver_path = r"C:\Users\ramis\OneDrive\Desktop\testing\chromedriver-win32\chromedriver.exe"
             self.base_url = "http://localhost/fos"
         
         # Add these for cleaner, more robust tests:
