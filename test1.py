@@ -84,6 +84,18 @@ class TestEcommerceOrder(unittest.TestCase):
         """Helper method to scroll down by specified pixels"""
         self.driver.execute_script(f"window.scrollBy(0, {pixels});")
         time.sleep(0.5)
+    
+    def wait_for_preloader_to_disappear(self, timeout=10):
+        """Wait for the loading preloader to disappear before interacting with elements"""
+        try:
+            # Wait for preloader2 to be invisible or not present
+            WebDriverWait(self.driver, timeout).until(
+                EC.invisibility_of_element_located((By.ID, 'preloader2'))
+            )
+        except:
+            # If preloader doesn't exist or is already gone, that's fine
+            pass
+        time.sleep(0.3)  # Small additional wait for safety
 
     def save_screenshot(self, filename):
         """Take a screenshot starting from the calculation box container"""
@@ -227,12 +239,18 @@ class TestEcommerceOrder(unittest.TestCase):
                         time.sleep(0.5)
                     
                     try:
+                        # Wait for any loading overlay to disappear
+                        self.wait_for_preloader_to_disappear()
+                        
                         view_buttons = self.driver.find_elements(By.CLASS_NAME, 'view_prod')
                         
                         if item_index < len(view_buttons):
                             view_button = view_buttons[item_index]
                             self.scroll_to_element(view_button)
                             time.sleep(0.3)
+                            
+                            # Wait again before clicking
+                            self.wait_for_preloader_to_disappear()
                             view_button.click()
                             time.sleep(1.5)
                             
@@ -251,10 +269,16 @@ class TestEcommerceOrder(unittest.TestCase):
                             
                             time.sleep(0.5)
                             
+                            # Wait for preloader before adding to cart
+                            self.wait_for_preloader_to_disappear()
+                            
                             # Add to cart
                             add_to_cart_btn = self.driver.find_element(By.ID, 'add_to_cart_modal')
                             add_to_cart_btn.click()
                             time.sleep(1.5)
+                            
+                            # Wait for preloader after adding to cart
+                            self.wait_for_preloader_to_disappear()
                             time.sleep(1)
                         
                     except (NoSuchElementException, TimeoutException) as e:
@@ -263,6 +287,9 @@ class TestEcommerceOrder(unittest.TestCase):
             # Navigate to Cart page
             self.driver.execute_script("window.scrollTo(0, 0);")
             time.sleep(0.5)
+            
+            # Wait for any preloader to disappear before clicking cart
+            self.wait_for_preloader_to_disappear()
             
             try:
                 cart_link = self.wait.until(
