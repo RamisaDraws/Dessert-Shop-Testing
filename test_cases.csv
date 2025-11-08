@@ -1,0 +1,11 @@
+expected_total,chocolate_cake_qty,donut_qty,eclair_qty,latte_qty,lemon_tea_qty,mocha_qty,tiramisu_qty,vanilla_slice_qty,delivery_option
+40.55,3,0,0,0,0,0,0,0,late_evening
+38.69,2,2,1,0,0,0,0,0,late_evening
+25.44,0,0,0,3,0,0,0,0,late_evening
+43.46,1,0,0,1,0,0,2,1,late_evening
+15.9,0,0,0,0,3,0,0,0,late_evening
+56.18,1,1,1,1,1,1,1,1,late_evening
+22.26,0,0,6,0,0,0,0,0,late_evening
+76.06,2,3,2,0,1,1,2,0,late_evening
+23.85,0,6,0,0,0,0,0,0,late_evening
+113.69,3,2,1,2,1,2,1,3,late_evening

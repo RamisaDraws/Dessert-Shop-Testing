@@ -1,0 +1,116 @@
+# This workflow automates the testing of the Food Ordering System web application
+# It sets up a complete testing environment on Ubuntu, launches the application,
+# and runs automated Selenium tests
+
+name: Test on Ubuntu
+
+# Configure when this workflow runs
+on:
+  workflow_dispatch:  # Allows manual triggering from GitHub Actions tab
+
+# Set a timeout to prevent workflows from running indefinitely
+jobs:
+  test:
+    runs-on: ubuntu-latest  # Use the latest Ubuntu runner
+    timeout-minutes: 30     # Automatically cancel if job exceeds 30 minutes
+    
+    steps:
+      # Step 1: Check out the repository code
+      # This downloads your code to the GitHub runner
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      # Step 2: Set up Python environment
+      # Installs Python 3.11 which is needed to run the test script
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      # Step 3: Install Python dependencies
+      # Installs Selenium and other packages listed in requirements.txt
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      # Step 4: Install and set up Chrome browser
+      # Chrome is needed for Selenium to control the browser
+      - name: Install Chrome
+        run: |
+          wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | sudo apt-key add -
+          sudo sh -c 'echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list'
+          sudo apt-get update
+          sudo apt-get install -y google-chrome-stable
+      
+      # Step 5: Install ChromeDriver
+      # ChromeDriver allows Selenium to control Chrome
+      - name: Install ChromeDriver
+        run: |
+          # Get the Chrome version
+          CHROME_VERSION=$(google-chrome --version | sed 's/Google Chrome //' | cut -d. -f1)
+          
+          # Download the matching ChromeDriver version
+          DRIVER_VERSION=$(curl -s "https://googlechromelabs.github.io/chrome-for-testing/LATEST_RELEASE_${CHROME_VERSION}")
+          
+          # Download and install ChromeDriver
+          wget -q "https://edgedl.me.gvt1.com/edgedl/chrome/chrome-for-testing/${DRIVER_VERSION}/linux64/chromedriver-linux64.zip"
+          unzip -q chromedriver-linux64.zip
+          sudo mv chromedriver-linux64/chromedriver /usr/local/bin/
+          sudo chmod +x /usr/local/bin/chromedriver
+          
+          # Verify installation
+          chromedriver --version
+      
+      # Step 6: Install PHP and required extensions
+      # PHP is needed to run the web application
+      - name: Install PHP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php php-cli php-mysqli
+          php --version
+      
+      # Step 7: Set up MySQL database
+      # The web application needs a database to store data
+      - name: Set up MySQL
+        run: |
+          # Start MySQL service
+          sudo systemctl start mysql
+          
+          # Create database and import schema
+          sudo mysql -e "CREATE DATABASE fos_db;"
+          sudo mysql -e "CREATE USER 'root'@'localhost' IDENTIFIED BY '';"
+          sudo mysql -e "GRANT ALL PRIVILEGES ON fos_db.* TO 'root'@'localhost';"
+          sudo mysql -e "FLUSH PRIVILEGES;"
+          
+          # Import the database schema
+          sudo mysql fos_db < fos/database/fos_db.sql
+          
+          echo "Database setup complete"
+      
+      # Step 8: Start PHP built-in web server
+      # This serves the web application on localhost:8000
+      - name: Start web server
+        run: |
+          cd fos
+          php -S localhost:8000 &
+          sleep 5  # Wait for server to start
+          
+          # Test if server is running
+          curl -I http://localhost:8000/ || echo "Server not responding yet"
+      
+      # Step 9: Run the automated tests
+      # Executes the Python test script which uses Selenium
+      - name: Run Selenium tests
+        run: |
+          python test1.py
+      
+      # Step 10: Upload test screenshots as artifacts
+      # This saves any screenshots taken during testing
+      - name: Upload test screenshots
+        if: always()  # Upload even if tests fail
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-screenshots
+          path: "*.png"
+          if-no-files-found: ignore
