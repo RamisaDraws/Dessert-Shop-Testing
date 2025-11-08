@@ -50,32 +50,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       
-      # Step 4: Install and set up Chrome browser
-      # Chrome is needed for Selenium to control the browser
-      - name: Install Chrome
-        run: |
-          wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | sudo apt-key add -
-          sudo sh -c 'echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list'
-          sudo apt-get update
-          sudo apt-get install -y google-chrome-stable
+      # Step 4: Set up Chrome and ChromeDriver (automated)
+      # Uses a GitHub Action that handles Chrome/ChromeDriver compatibility automatically
+      - name: Setup Chrome and ChromeDriver
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
       
-      # Step 5: Install ChromeDriver
-      # ChromeDriver allows Selenium to control Chrome
-      - name: Install ChromeDriver
+      - name: Verify Chrome installation
         run: |
-          # Get the Chrome version
-          CHROME_VERSION=$(google-chrome --version | sed 's/Google Chrome //' | cut -d. -f1)
-          
-          # Download the matching ChromeDriver version
-          DRIVER_VERSION=$(curl -s "https://googlechromelabs.github.io/chrome-for-testing/LATEST_RELEASE_${CHROME_VERSION}")
-          
-          # Download and install ChromeDriver
-          wget -q "https://edgedl.me.gvt1.com/edgedl/chrome/chrome-for-testing/${DRIVER_VERSION}/linux64/chromedriver-linux64.zip"
-          unzip -q chromedriver-linux64.zip
-          sudo mv chromedriver-linux64/chromedriver /usr/local/bin/
-          sudo chmod +x /usr/local/bin/chromedriver
-          
-          # Verify installation
+          which google-chrome-stable || which google-chrome
+          google-chrome --version
+          which chromedriver
           chromedriver --version
       
       # Step 6: Install PHP and required extensions

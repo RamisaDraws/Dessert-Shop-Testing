@@ -21,14 +21,15 @@ class TestEcommerceOrder(unittest.TestCase):
         
         if is_github_actions:
             # Configuration for GitHub Actions (Ubuntu)
-            chromedriver_path = "/usr/local/bin/chromedriver"
+            # Don't specify binary location - let Selenium find system Chrome
+            chromedriver_path = "chromedriver"  # Use chromedriver from PATH
             options.add_argument('--headless=new')  # Use new headless mode
             options.add_argument('--window-size=1920,1080')
-            options.add_argument('--disable-gpu')  # Disable GPU in headless
-            options.add_argument('--disable-software-rasterizer')
-            options.add_argument('--disable-dev-shm-usage')  # Overcome limited resource problems
-            options.add_argument('--no-sandbox')  # Bypass OS security model
+            options.add_argument('--disable-gpu')
+            options.add_argument('--no-sandbox')
+            options.add_argument('--disable-dev-shm-usage')
             options.add_argument('--disable-setuid-sandbox')
+            options.add_argument('--remote-debugging-port=9222')  # Enable remote debugging
             self.base_url = "http://localhost:8000"
         else:
             # Configuration for local Windows testing
