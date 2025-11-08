@@ -14,6 +14,22 @@ jobs:
     runs-on: ubuntu-latest  # Use the latest Ubuntu runner
     timeout-minutes: 30     # Automatically cancel if job exceeds 30 minutes
     
+    # Add MySQL service
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ''
+          MYSQL_ALLOW_EMPTY_PASSWORD: yes
+          MYSQL_DATABASE: fos_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=3
+    
     steps:
       # Step 1: Check out the repository code
       # This downloads your code to the GitHub runner
@@ -71,23 +87,18 @@ jobs:
           php --version
       
       # Step 7: Set up MySQL database
-      # The web application needs a database to store data
+      # MySQL service is already running, just import the schema
       - name: Set up MySQL
         run: |
-          # Start MySQL service
-          sudo systemctl start mysql.service
-          
-          # Wait for MySQL to be ready
-          sudo systemctl status mysql.service
-          
-          # Create database and set up user with proper permissions
-          # Using sudo mysql to bypass authentication
-          sudo mysql -u root -e "CREATE DATABASE IF NOT EXISTS fos_db;"
-          sudo mysql -u root -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY '';"
-          sudo mysql -u root -e "FLUSH PRIVILEGES;"
+          # Wait a moment for MySQL to be fully ready
+          sleep 5
           
           # Import the database schema
-          sudo mysql -u root fos_db < fos/database/fos_db.sql
+          mysql -h 127.0.0.1 -u root fos_db < fos/database/fos_db.sql
+          
+          # Verify database was created
+          mysql -h 127.0.0.1 -u root -e "SHOW DATABASES;"
+          mysql -h 127.0.0.1 -u root -e "USE fos_db; SHOW TABLES;"
           
           echo "Database setup complete"
       
