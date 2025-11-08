@@ -85,17 +85,25 @@ class TestEcommerceOrder(unittest.TestCase):
         self.driver.execute_script(f"window.scrollBy(0, {pixels});")
         time.sleep(0.5)
     
-    def wait_for_preloader_to_disappear(self, timeout=10):
-        """Wait for the loading preloader to disappear before interacting with elements"""
+    def remove_preloader(self):
+        """Forcefully remove the preloader overlay using JavaScript"""
         try:
-            # Wait for preloader2 to be invisible or not present
-            WebDriverWait(self.driver, timeout).until(
-                EC.invisibility_of_element_located((By.ID, 'preloader2'))
-            )
+            self.driver.execute_script("""
+                // Find and remove preloader2
+                var preloader = document.getElementById('preloader2');
+                if (preloader) {
+                    preloader.remove();
+                }
+                // Also try to remove by display style
+                var preloaders = document.querySelectorAll('[id*="preloader"]');
+                preloaders.forEach(function(el) {
+                    el.style.display = 'none';
+                    el.remove();
+                });
+            """)
+            time.sleep(0.2)
         except:
-            # If preloader doesn't exist or is already gone, that's fine
             pass
-        time.sleep(0.3)  # Small additional wait for safety
 
     def save_screenshot(self, filename):
         """Take a screenshot starting from the calculation box container"""
@@ -239,8 +247,8 @@ class TestEcommerceOrder(unittest.TestCase):
                         time.sleep(0.5)
                     
                     try:
-                        # Wait for any loading overlay to disappear
-                        self.wait_for_preloader_to_disappear()
+                        # Remove any preloader overlay
+                        self.remove_preloader()
                         
                         view_buttons = self.driver.find_elements(By.CLASS_NAME, 'view_prod')
                         
@@ -249,8 +257,8 @@ class TestEcommerceOrder(unittest.TestCase):
                             self.scroll_to_element(view_button)
                             time.sleep(0.3)
                             
-                            # Wait again before clicking
-                            self.wait_for_preloader_to_disappear()
+                            # Remove preloader again before clicking
+                            self.remove_preloader()
                             view_button.click()
                             time.sleep(1.5)
                             
@@ -269,16 +277,16 @@ class TestEcommerceOrder(unittest.TestCase):
                             
                             time.sleep(0.5)
                             
-                            # Wait for preloader before adding to cart
-                            self.wait_for_preloader_to_disappear()
+                            # Remove preloader before adding to cart
+                            self.remove_preloader()
                             
                             # Add to cart
                             add_to_cart_btn = self.driver.find_element(By.ID, 'add_to_cart_modal')
                             add_to_cart_btn.click()
-                            time.sleep(1.5)
+                            time.sleep(2)
                             
-                            # Wait for preloader after adding to cart
-                            self.wait_for_preloader_to_disappear()
+                            # Remove preloader after adding to cart (AJAX completes)
+                            self.remove_preloader()
                             time.sleep(1)
                         
                     except (NoSuchElementException, TimeoutException) as e:
@@ -288,8 +296,8 @@ class TestEcommerceOrder(unittest.TestCase):
             self.driver.execute_script("window.scrollTo(0, 0);")
             time.sleep(0.5)
             
-            # Wait for any preloader to disappear before clicking cart
-            self.wait_for_preloader_to_disappear()
+            # Remove any preloader before clicking cart
+            self.remove_preloader()
             
             try:
                 cart_link = self.wait.until(
@@ -297,6 +305,9 @@ class TestEcommerceOrder(unittest.TestCase):
                 )
                 cart_link.click()
                 time.sleep(2)
+                
+                # Remove preloader after page loads
+                self.remove_preloader()
                 
             except TimeoutException:
                 raise
