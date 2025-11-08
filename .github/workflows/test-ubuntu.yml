@@ -108,8 +108,13 @@ jobs:
       - name: Start PHP web server
         run: |
           cd fos
-          # Start server in background
-          nohup php -S localhost:8000 > server.log 2>&1 &
+          
+          # Enable PHP error display
+          echo "display_errors = On" > php.ini
+          echo "error_reporting = E_ALL" >> php.ini
+          
+          # Start server in background with error logging
+          nohup php -S localhost:8000 -c php.ini > server.log 2>&1 &
           SERVER_PID=$!
           echo "Server PID: $SERVER_PID"
           
@@ -136,7 +141,14 @@ jobs:
         run: |
           python test1.py
       
-      # Step 11: Upload test screenshots as artifacts
+      # Step 11: Show server logs for debugging
+      - name: Show PHP server logs
+        if: always()
+        run: |
+          echo "=== PHP Server Logs ==="
+          cat fos/server.log | tail -50
+      
+      # Step 12: Upload test screenshots as artifacts
       - name: Upload test screenshots
         if: always()
         uses: actions/upload-artifact@v4
