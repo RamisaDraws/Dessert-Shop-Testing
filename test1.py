@@ -22,8 +22,13 @@ class TestEcommerceOrder(unittest.TestCase):
         if is_github_actions:
             # Configuration for GitHub Actions (Ubuntu)
             chromedriver_path = "/usr/local/bin/chromedriver"
-            options.add_argument('--headless')  # Run without UI
+            options.add_argument('--headless=new')  # Use new headless mode
             options.add_argument('--window-size=1920,1080')
+            options.add_argument('--disable-gpu')  # Disable GPU in headless
+            options.add_argument('--disable-software-rasterizer')
+            options.add_argument('--disable-dev-shm-usage')  # Overcome limited resource problems
+            options.add_argument('--no-sandbox')  # Bypass OS security model
+            options.add_argument('--disable-setuid-sandbox')
             self.base_url = "http://localhost:8000"
         else:
             # Configuration for local Windows testing
@@ -31,9 +36,11 @@ class TestEcommerceOrder(unittest.TestCase):
             chromedriver_path = r"C:\Users\ramis\OneDrive\Desktop\testing\chromedriver-win32\chromedriver.exe"
             self.base_url = "http://localhost/fos"
         
-        # Add these for cleaner, more robust tests:
-        options.add_argument('--no-sandbox')
-        options.add_argument('--disable-dev-shm-usage')
+        # Common options for both environments
+        if not is_github_actions:
+            options.add_argument('--no-sandbox')
+            options.add_argument('--disable-dev-shm-usage')
+        
         options.add_argument('--disable-extensions')
         options.add_argument('--disable-popup-blocking')
         options.add_argument('--disable-notifications')
