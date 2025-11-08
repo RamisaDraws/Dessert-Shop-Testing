@@ -192,13 +192,16 @@ Class Action {
 		$data = " product_id = $pid ";	
 		$qty = isset($qty) ? $qty : 1 ;
 		$data .= ", qty = $qty ";	
+		
+		// FIXED: Always set user_id to 0 if not logged in
 		if(isset($_SESSION['login_user_id'])){
 			$data .= ", user_id = '".$_SESSION['login_user_id']."' ";	
 		}else{
-			$ip = isset($_SERVER['HTTP_CLIENT_IP']) ? $_SERVER['HTTP_CLIENT_IP'] : (isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : $_SERVER['REMOTE_ADDR']);
+			$data .= ", user_id = 0 ";  // Set to 0 instead of leaving it NULL
+			$ip = isset($_SERVER['HTTP_CLIENT_IP']) ? $_SERVER['HTTP_CLIENT_IP'] : (isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '127.0.0.1'));
 			$data .= ", client_ip = '".$ip."' ";	
-
 		}
+		
 		$save = $this->db->query("INSERT INTO cart set ".$data);
 		if($save)
 			return 1;
@@ -209,7 +212,7 @@ Class Action {
 			$where =" where user_id = '".$_SESSION['login_user_id']."'  ";
 		}
 		else{
-			$ip = isset($_SERVER['HTTP_CLIENT_IP']) ? $_SERVER['HTTP_CLIENT_IP'] : (isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : $_SERVER['REMOTE_ADDR']);
+			$ip = isset($_SERVER['HTTP_CLIENT_IP']) ? $_SERVER['HTTP_CLIENT_IP'] : (isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '127.0.0.1'));
 			$where =" where client_ip = '$ip'  ";
 		}
 		$get = $this->db->query("SELECT sum(qty) as cart FROM cart ".$where);
@@ -242,7 +245,7 @@ Class Action {
 			if(isset($_SESSION['login_user_id'])){
 				$where = " where user_id = '".$_SESSION['login_user_id']."' ";
 			} else {
-				$ip = isset($_SERVER['HTTP_CLIENT_IP']) ? $_SERVER['HTTP_CLIENT_IP'] : (isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : $_SERVER['REMOTE_ADDR']);
+				$ip = isset($_SERVER['HTTP_CLIENT_IP']) ? $_SERVER['HTTP_CLIENT_IP'] : (isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '127.0.0.1'));
 				$where = " where client_ip = '$ip' ";
 			}
 			
