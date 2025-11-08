@@ -302,11 +302,13 @@ class TestEcommerceOrder(unittest.TestCase):
                             # Add to cart
                             add_to_cart_btn = self.driver.find_element(By.ID, 'add_to_cart_modal')
                             add_to_cart_btn.click()
-                            time.sleep(2)
+                            
+                            # Wait longer for AJAX to complete - this is critical!
+                            time.sleep(3)
                             
                             # Remove preloader after adding to cart (AJAX completes)
                             self.remove_preloader()
-                            time.sleep(0.5)
+                            time.sleep(1)
                             
                             # Close the modal
                             self.close_modal()
