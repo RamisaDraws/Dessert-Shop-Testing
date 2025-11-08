@@ -24,11 +24,21 @@ class TestEcommerceOrder(unittest.TestCase):
             # Use the Chrome installed by the workflow
             options.binary_location = "/opt/chrome/chrome"
             chromedriver_path = "/usr/local/bin/chromedriver"
-            options.add_argument('--headless')  # Run without UI
-            options.add_argument('--window-size=1920,1080')
-            options.add_argument('--disable-gpu')
+            
+            # Try with minimal options first
+            options.add_argument('--headless')
             options.add_argument('--no-sandbox')
             options.add_argument('--disable-dev-shm-usage')
+            options.add_argument('--disable-gpu')
+            options.add_argument('--disable-software-rasterizer')
+            options.add_argument('--disable-extensions')
+            options.add_argument('--disable-logging')
+            options.add_argument('--disable-in-process-stack-traces')
+            options.add_argument('--log-level=3')
+            options.add_argument('--window-size=1920,1080')
+            options.add_argument('--single-process')  # Run in single process mode
+            options.add_argument('--disable-features=VizDisplayCompositor')
+            
             self.base_url = "http://localhost:8000"
         else:
             # Configuration for local Windows testing
