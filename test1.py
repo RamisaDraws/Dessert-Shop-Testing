@@ -21,16 +21,14 @@ class TestEcommerceOrder(unittest.TestCase):
         
         if is_github_actions:
             # Configuration for GitHub Actions (Ubuntu)
-            # Don't specify binary location - let Selenium find system Chrome
-            # setup-chrome action installs chromedriver to a specific location
-            chromedriver_path = None  # Let Selenium auto-detect ChromeDriver
-            options.add_argument('--headless=new')  # Use new headless mode
+            # Use the Chrome installed by the workflow
+            options.binary_location = "/opt/chrome/chrome"
+            chromedriver_path = "/usr/local/bin/chromedriver"
+            options.add_argument('--headless')  # Run without UI
             options.add_argument('--window-size=1920,1080')
             options.add_argument('--disable-gpu')
             options.add_argument('--no-sandbox')
             options.add_argument('--disable-dev-shm-usage')
-            options.add_argument('--disable-setuid-sandbox')
-            options.add_argument('--remote-debugging-port=9222')  # Enable remote debugging
             self.base_url = "http://localhost:8000"
         else:
             # Configuration for local Windows testing
@@ -53,13 +51,9 @@ class TestEcommerceOrder(unittest.TestCase):
         if not is_github_actions:
             options.add_argument('--start-maximized')
         
-        # Create service - if chromedriver_path is None, Selenium will auto-detect
-        if chromedriver_path:
-            service = Service(chromedriver_path)
-            self.driver = webdriver.Chrome(service=service, options=options)
-        else:
-            # Let Selenium auto-detect ChromeDriver in GitHub Actions
-            self.driver = webdriver.Chrome(options=options)
+        service = Service(chromedriver_path)
+        # Invoke Chrome browser
+        self.driver = webdriver.Chrome(service=service, options=options)
         
         if not is_github_actions:
             self.driver.maximize_window()
