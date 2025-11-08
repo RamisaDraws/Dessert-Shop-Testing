@@ -22,7 +22,8 @@ class TestEcommerceOrder(unittest.TestCase):
         if is_github_actions:
             # Configuration for GitHub Actions (Ubuntu)
             # Don't specify binary location - let Selenium find system Chrome
-            chromedriver_path = "chromedriver"  # Use chromedriver from PATH
+            # setup-chrome action installs chromedriver to a specific location
+            chromedriver_path = None  # Let Selenium auto-detect ChromeDriver
             options.add_argument('--headless=new')  # Use new headless mode
             options.add_argument('--window-size=1920,1080')
             options.add_argument('--disable-gpu')
@@ -52,9 +53,13 @@ class TestEcommerceOrder(unittest.TestCase):
         if not is_github_actions:
             options.add_argument('--start-maximized')
         
-        service = Service(chromedriver_path)
-        # Invoke Chrome browser
-        self.driver = webdriver.Chrome(service=service, options=options)
+        # Create service - if chromedriver_path is None, Selenium will auto-detect
+        if chromedriver_path:
+            service = Service(chromedriver_path)
+            self.driver = webdriver.Chrome(service=service, options=options)
+        else:
+            # Let Selenium auto-detect ChromeDriver in GitHub Actions
+            self.driver = webdriver.Chrome(options=options)
         
         if not is_github_actions:
             self.driver.maximize_window()

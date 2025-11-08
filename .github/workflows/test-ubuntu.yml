@@ -57,12 +57,23 @@ jobs:
         with:
           chrome-version: stable
       
-      - name: Verify Chrome installation
+      - name: Verify and configure Chrome/ChromeDriver
         run: |
-          which google-chrome-stable || which google-chrome
-          google-chrome --version
-          which chromedriver
-          chromedriver --version
+          # Find Chrome
+          CHROME_PATH=$(which google-chrome-stable || which google-chrome)
+          echo "Chrome location: $CHROME_PATH"
+          $CHROME_PATH --version
+          
+          # Find ChromeDriver
+          CHROMEDRIVER_PATH=$(which chromedriver)
+          echo "ChromeDriver location: $CHROMEDRIVER_PATH"
+          $CHROMEDRIVER_PATH --version
+          
+          # Make sure ChromeDriver is executable
+          sudo chmod +x $CHROMEDRIVER_PATH
+          
+          # Add ChromeDriver directory to PATH
+          echo "$(dirname $CHROMEDRIVER_PATH)" >> $GITHUB_PATH
       
       # Step 6: Install PHP and required extensions
       # PHP is needed to run the web application
