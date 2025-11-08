@@ -127,14 +127,14 @@ CREATE TABLE `product_list` (
 --
 
 INSERT INTO `product_list` (`id`, `category_id`, `name`, `description`, `price`, `img_path`, `status`) VALUES
-(1, 1, 'Chocolate Cake', 'Professionally baked and creamed whole cake', 25.50, 'chocolate_cake.jpg', 1),
-(2, 2, 'Donut', 'Freshly baked chocolate donut', 7.50, 'donut.jpg', 1),
-(3, 2, 'Eclair', 'Cream filled chocolate eclair', 7.00, 'eclair.jpg', 1),
-(4, 3, 'Latte', 'Freshly brewed coffee latte', 16.00, 'latte.jpg', 1),
-(5, 3, 'Lemon Iced Tea', 'Refreshing lemon iced tea', 10.00, 'lemon_tea.jpg', 1),
+(1, 1, 'Chocolate Cake', 'Professionally baked and creamed whole cake', 25.50, '1600652160_diet_coke.jpg', 1),
+(2, 2, 'Donut', 'Freshly baked chocolate donut', 7.50, '1600656600_checken2.jpg', 1),
+(3, 2, 'Eclair', 'Cream filled chocolate eclair', 7.00, '1600652880_steak', 1),
+(4, 3, 'Latte', 'Freshly brewed coffee latte', 16.00, '1673245740_food-bg.jpg', 1),
+(5, 3, 'Lemon Iced Tea', 'Refreshing lemon iced tea', 10.00, '1600652520_lemon iced tea.jpg', 1),
 (6, 3, 'Mocha', 'Rich chocolate coffee mocha', 15.00, 'mocha.jpg', 1),
-(7, 4, 'Tiramisu', 'Classic Italian tiramisu dessert', 15.50, 'tiramisu.jpg', 1),
-(8, 4, 'Vanilla Slice', 'Creamy vanilla slice pastry', 9.50, 'vanilla_slice.jpg', 1);
+(7, 4, 'Tiramisu', 'Classic Italian tiramisu dessert', 15.50, '1600652880_chicken.jpg', 1),
+(8, 4, 'Vanilla Slice', 'Creamy vanilla slice pastry', 9.50, 'vanillaSlice.jpg', 1);
 
 -- --------------------------------------------------------
 
