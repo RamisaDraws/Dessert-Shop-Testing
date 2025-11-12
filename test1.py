@@ -39,7 +39,7 @@ class TestEcommerceOrder(unittest.TestCase):
             options.add_argument('--single-process')  # Run in single process mode
             options.add_argument('--disable-features=VizDisplayCompositor')
             
-            self.base_url = "http://localhost:8000"
+            self.base_url = "http://localhost/fos"
         else:
             # Configuration for local Windows testing
             options.binary_location = r"C:\Users\ramis\OneDrive\Desktop\testing\chrome-win32\chrome.exe"

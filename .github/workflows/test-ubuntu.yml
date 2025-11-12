@@ -1,5 +1,5 @@
 # This workflow automates the testing of the Food Ordering System web application
-# Based on proven patterns from Tutorial 7
+# Optimized for ubuntu-latest (Ubuntu 24.04) with fos folder structure
 
 name: Test on Ubuntu
 
@@ -10,10 +10,10 @@ on:
 # Set a timeout to prevent workflows from running indefinitely
 jobs:
   test:
-    runs-on: ubuntu-22.04  # Use Ubuntu 22.04 for consistency
-    timeout-minutes: 30     # Automatically cancel if job exceeds 30 minutes
+    runs-on: ubuntu-latest  # Uses Ubuntu 24.04 (current latest)
+    timeout-minutes: 30      # Automatically cancel if job exceeds 30 minutes
     
-    # Add MySQL service
+    # Add MySQL service container
     services:
       mysql:
         image: mysql:8.0
@@ -31,7 +31,6 @@ jobs:
     
     steps:
       # Step 1: Check out the repository code
-      # This downloads your code to the GitHub runner
       - name: Checkout repository
         uses: actions/checkout@v4
       
@@ -45,7 +44,7 @@ jobs:
             /usr/local/bin/chromedriver
           key: chrome-130.0.6723.58
       
-      # Step 3: Install Chrome for Testing (specific version)
+      # Step 3: Install Chrome for Testing (only if not cached)
       - name: Install Chrome for Testing
         if: steps.chrome-cache.outputs.cache-hit != 'true'
         run: |
@@ -69,90 +68,101 @@ jobs:
           google-chrome --version
           chromedriver --version
       
-      # Step 5: Set up Python with caching
-      - name: Set up Python with cache
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-          cache: 'pip'
-          cache-dependency-path: 'requirements.txt'
+      # Step 5: Verify Python is available
+      # Ubuntu 24.04 comes with Python 3.12.3 pre-installed
+      - name: Verify Python installation
+        run: |
+          python3 --version
+          pip3 --version
       
       # Step 6: Install Python dependencies
       - name: Install Python dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip3 install selenium
       
-      # Step 7: Install PHP
-      - name: Install PHP
+      # Step 7: Install PHP MySQL extension
+      # Ubuntu 24.04 has PHP 8.3 pre-installed
+      - name: Install PHP MySQL extension
         run: |
           sudo apt-get update
-          sudo apt-get install -y php php-cli php-mysql
+          sudo apt-get install -y php-mysql
           php --version
       
       # Step 8: Set up MySQL database
+      # Import from fos/database/fos_db.sql
       - name: Set up MySQL database
         run: |
-          # Wait for MySQL to be ready
+          # Wait for MySQL service to be fully ready
           sleep 5
           
-          # Import the database schema
+          # Import the database schema from fos/database/fos_db.sql
           mysql -h 127.0.0.1 -u root fos_db < fos/database/fos_db.sql
           
-          # Verify database was created
+          # Verify database was created successfully
           mysql -h 127.0.0.1 -u root -e "USE fos_db; SHOW TABLES;"
           
-          echo "Database setup complete"
+          echo "✅ Database setup complete"
       
-      # Step 9: Start PHP built-in web server
-      - name: Start PHP web server
+      # Step 9: Configure Apache web server
+      # Copy fos folder contents to Apache web root
+      - name: Configure and start Apache web server
         run: |
-          cd fos
+          # Create the fos directory in Apache's web root
+          sudo mkdir -p /var/www/html/fos
           
-          # Enable PHP error display
-          echo "display_errors = On" > php.ini
-          echo "error_reporting = E_ALL" >> php.ini
+          # Copy everything from the fos folder to Apache web root
+          # This includes: admin/, assets/, css/, js/, database/, and all PHP files
+          sudo cp -r fos/* /var/www/html/fos/
           
-          # Start server in background with error logging
-          nohup php -S localhost:8000 -c php.ini > server.log 2>&1 &
-          SERVER_PID=$!
-          echo "Server PID: $SERVER_PID"
+          echo "✅ Copied all files from fos/ to /var/www/html/fos/"
           
-          # Wait for server to start
-          sleep 5
+          # Set proper permissions for Apache
+          sudo chown -R www-data:www-data /var/www/html/fos
+          sudo chmod -R 755 /var/www/html/fos
           
-          # Test if server is responding
-          for i in {1..10}; do
-            if curl -f http://localhost:8000/ > /dev/null 2>&1; then
-              echo "✓ Server is responding"
-              curl -I http://localhost:8000/
-              exit 0
-            fi
-            echo "Waiting for server... (attempt $i/10)"
-            sleep 2
-          done
+          # Enable PHP module (try php8.3 first, fall back to generic php)
+          sudo a2enmod php8.3 2>/dev/null || sudo a2enmod php
           
-          echo "✗ Server failed to start"
-          cat server.log
-          exit 1
+          # Start Apache web server
+          sudo systemctl start apache2
+          
+          # Wait for Apache to be fully ready
+          sleep 3
+          
+          # Verify Apache is running
+          sudo systemctl status apache2 --no-pager
+          
+          # Test if the web server is responding
+          echo "Testing web server..."
+          if curl -f http://localhost/fos/ > /dev/null 2>&1; then
+            echo "✅ Web server is responding"
+          else
+            echo "⚠️  Warning: Could not reach web server"
+          fi
+          
+          echo "✅ Apache configuration complete"
       
       # Step 10: Run the automated tests
       - name: Run Selenium tests
         run: |
-          python test1.py
+          echo "Starting automated test suite..."
+          python3 test1.py
       
-      # Step 11: Show server logs for debugging
-      - name: Show PHP server logs
+      # Step 11: Show Apache logs for debugging
+      - name: Show Apache logs
         if: always()
         run: |
-          echo "=== PHP Server Logs ==="
-          cat fos/server.log | tail -50
+          echo "=== Apache Error Log (last 50 lines) ==="
+          sudo tail -50 /var/log/apache2/error.log || echo "No error log available"
+          echo ""
+          echo "=== Apache Access Log (last 50 lines) ==="
+          sudo tail -50 /var/log/apache2/access.log || echo "No access log available"
       
       # Step 12: Upload test screenshots as artifacts
       - name: Upload test screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-screenshots
+          name: test-screenshots-ubuntu
           path: "*.png"
           if-no-files-found: ignore
