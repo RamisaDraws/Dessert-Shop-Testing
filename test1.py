@@ -317,11 +317,13 @@ class TestEcommerceOrder(unittest.TestCase):
                             add_to_cart_btn.click()
                             
                             # Wait longer for AJAX to complete - this is critical!
-                            time.sleep(5)
+                            time.sleep(10)
                             
                             # Check if AJAX succeeded
                             ajax_success = self.driver.execute_script("return window.ajaxSuccess;")
-                            print(f"    AJAX Success: {ajax_success}")
+                            if not ajax_success:
+                                print(f"    ⚠️ AJAX may have failed for item")
+                                time.sleep(5)  
                             
                             # Get console logs
                             logs = self.driver.get_log('browser')
