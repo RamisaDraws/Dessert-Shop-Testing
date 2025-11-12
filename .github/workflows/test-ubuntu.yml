@@ -1,5 +1,5 @@
 # This workflow automates the testing of the Food Ordering System web application
-# Optimized for ubuntu-latest (Ubuntu 24.04) with fos folder structure
+# Optimized for ubuntu-latest (Ubuntu 24.04) with Apache web server
 
 name: Test on Ubuntu
 
@@ -44,7 +44,7 @@ jobs:
             /usr/local/bin/chromedriver
           key: chrome-130.0.6723.58
       
-      # Step 3: Install Chrome for Testing (only if not cached)
+      # Step 3: Install Chrome for Testing (specific version)
       - name: Install Chrome for Testing
         if: steps.chrome-cache.outputs.cache-hit != 'true'
         run: |
@@ -68,8 +68,7 @@ jobs:
           google-chrome --version
           chromedriver --version
       
-      # Step 5: Verify Python is available
-      # Ubuntu 24.04 comes with Python 3.12.3 pre-installed
+      # Step 5: Verify Python (pre-installed on Ubuntu 24.04)
       - name: Verify Python installation
         run: |
           python3 --version
@@ -80,8 +79,7 @@ jobs:
         run: |
           pip3 install selenium
       
-      # Step 7: Install PHP MySQL extension
-      # Ubuntu 24.04 has PHP 8.3 pre-installed
+      # Step 7: Install PHP MySQL extension (PHP 8.3 pre-installed)
       - name: Install PHP MySQL extension
         run: |
           sudo apt-get update
@@ -89,75 +87,57 @@ jobs:
           php --version
       
       # Step 8: Set up MySQL database
-      # Import from fos/database/fos_db.sql
       - name: Set up MySQL database
         run: |
-          # Wait for MySQL service to be fully ready
           sleep 5
-          
-          # Import the database schema from fos/database/fos_db.sql
           mysql -h 127.0.0.1 -u root fos_db < fos/database/fos_db.sql
-          
-          # Verify database was created successfully
           mysql -h 127.0.0.1 -u root -e "USE fos_db; SHOW TABLES;"
-          
           echo "✅ Database setup complete"
       
-      # Step 9: Configure Apache web server
-      # Copy fos folder contents to Apache web root
+      # Step 9: Configure Apache web server (pre-installed)
       - name: Configure and start Apache web server
         run: |
-          # Create the fos directory in Apache's web root
+          # Create fos directory in Apache web root
           sudo mkdir -p /var/www/html/fos
           
-          # Copy everything from the fos folder to Apache web root
-          # This includes: admin/, assets/, css/, js/, database/, and all PHP files
+          # Copy all files from fos folder
           sudo cp -r fos/* /var/www/html/fos/
+          echo "✅ Copied files to /var/www/html/fos/"
           
-          echo "✅ Copied all files from fos/ to /var/www/html/fos/"
-          
-          # Set proper permissions for Apache
+          # Set permissions
           sudo chown -R www-data:www-data /var/www/html/fos
           sudo chmod -R 755 /var/www/html/fos
           
-          
-          
-          # Start Apache web server
+          # Start Apache
           sudo systemctl start apache2
-          
-          # Wait for Apache to be fully ready
           sleep 3
           
           # Verify Apache is running
           sudo systemctl status apache2 --no-pager
           
-          # Test if the web server is responding
-          echo "Testing web server..."
+          # Test web server
           if curl -f http://localhost/fos/ > /dev/null 2>&1; then
             echo "✅ Web server is responding"
           else
-            echo "⚠️  Warning: Could not reach web server"
+            echo "⚠️ Warning: Could not reach web server"
           fi
-          
-          echo "✅ Apache configuration complete"
       
-      # Step 10: Run the automated tests
+      # Step 10: Run automated tests
       - name: Run Selenium tests
         run: |
-          echo "Starting automated test suite..."
           python3 test1.py
       
-      # Step 11: Show Apache logs for debugging
+      # Step 11: Show Apache logs
       - name: Show Apache logs
         if: always()
         run: |
-          echo "=== Apache Error Log (last 50 lines) ==="
-          sudo tail -50 /var/log/apache2/error.log || echo "No error log available"
+          echo "=== Apache Error Log ==="
+          sudo tail -50 /var/log/apache2/error.log || echo "No error log"
           echo ""
-          echo "=== Apache Access Log (last 50 lines) ==="
-          sudo tail -50 /var/log/apache2/access.log || echo "No access log available"
+          echo "=== Apache Access Log ==="
+          sudo tail -50 /var/log/apache2/access.log || echo "No access log"
       
-      # Step 12: Upload test screenshots as artifacts
+      # Step 12: Upload test screenshots
       - name: Upload test screenshots
         if: always()
         uses: actions/upload-artifact@v4
