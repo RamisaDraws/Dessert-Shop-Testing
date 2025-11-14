@@ -73,16 +73,16 @@ Both platforms use:
 .
 ├── fos/                          # Web application
 │   ├── admin/                    # Admin files
-│   │   └── db_connect.php       # Database connection
+│   │   └── db_connect.php        # Database connection
 │   ├── assets/                   # Images, CSS, JS
 │   ├── database/                 # SQL schema
-│   │   └── fos_db.sql           # Database dump
+│   │   └── fos_db.sql            # Database dump
 │   ├── index.php                 # Main entry point
 │   ├── home.png                  # Menu screenshot
 │   └── checkout.png              # Cart screenshot
 ├── .github/workflows/            # CI/CD workflows
-│   ├── test-ubuntu.yml          # Ubuntu test workflow
-│   └── test-windows.yml         # Windows test workflow
+│   ├── test-ubuntu.yml           # Ubuntu test workflow
+│   └── test-windows.yml          # Windows test workflow
 ├── test1.py                      # Selenium test script
 ├── test_cases.csv                # Test case data
 ├── requirements.txt              # Python dependencies
@@ -98,35 +98,7 @@ Both platforms use:
 - PHP 8.x with mysqli extension
 - MySQL/MariaDB
 
-### Setup
 
-1. **Clone the repository**
-```bash
-git clone <your-repo-url>
-cd <your-repo-name>
-```
-
-2. **Install Python dependencies**
-```bash
-pip install -r requirements.txt
-```
-
-3. **Set up database**
-```bash
-mysql -u root -e "CREATE DATABASE fos_db;"
-mysql -u root fos_db < fos/database/fos_db.sql
-```
-
-4. **Start PHP server**
-```bash
-cd fos
-php -S localhost:8000
-```
-
-5. **Run tests** (in another terminal)
-```bash
-python test1.py
-```
 
 ## CI/CD Workflows
 
@@ -143,9 +115,9 @@ python test1.py
 - **Features:** Combined PHP server + test execution step
 
 Both workflows:
-- ✅ Timeout after 30 minutes
-- ✅ Upload test screenshots as artifacts
-- ✅ Manual trigger via `workflow_dispatch`
+- Timeout after 30 minutes
+- Upload test screenshots as artifacts
+- Manual trigger via `workflow_dispatch`
 
 ## Test Results
 
@@ -172,14 +144,3 @@ See `fos/admin/db_connect.php` for implementation details.
 ## Contributing
 
 This is an academic project for **SWE30009 Software Testing and Reliability**. 
-
-## License
-
-This project is for educational purposes only.
-
-## Acknowledgments
-
-- Tutorial 7 materials from SWE30009
-- Selenium WebDriver documentation
-- GitHub Actions documentation
-- PHP and MySQL communities
