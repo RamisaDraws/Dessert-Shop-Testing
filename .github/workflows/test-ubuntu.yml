@@ -10,7 +10,7 @@ on:
 # Set a timeout to prevent workflows from running indefinitely
 jobs:
   test:
-    runs-on: ubuntu-latest  # Use ubuntu-latest (currently ubuntu-24.04)
+    runs-on: ubuntu-24.04  # Use ubuntu-latest (currently ubuntu-24.04)
     timeout-minutes: 30     # Automatically cancel if job exceeds 30 minutes
     
     # Add MySQL service
