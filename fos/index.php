@@ -1,16 +1,19 @@
-
 <!DOCTYPE html>
 <html lang="en">
     <?php
     session_start();
-    include('header.php');
     include('admin/db_connect.php');
 
+    // IMPORTANT: Load settings BEFORE including header.php
+    // because header.php needs $_SESSION['setting_name'] for the <title> tag
 	$query = $conn->query("SELECT * FROM system_settings limit 1")->fetch_array();
 	foreach ($query as $key => $value) {
 		if(!is_numeric($key))
 			$_SESSION['setting_'.$key] = $value;
 	}
+    
+    // NOW include header.php - $_SESSION is populated
+    include('header.php');
     ?>
 
     <style>
@@ -147,4 +150,3 @@
     <?php $conn->close() ?>
 
 </html>
-

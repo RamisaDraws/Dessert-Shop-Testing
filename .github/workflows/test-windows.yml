@@ -1,0 +1,232 @@
+name: Test on Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    
+    steps:
+      # Step 1: Check out repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      # Step 2: Set up Python and dependencies
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: 'requirements.txt'
+      
+      - name: Install Python dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          Write-Host "✅ Python dependencies installed" -ForegroundColor Green
+      
+      # Step 3: Set up Chrome
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+          
+      # Step 4: Install and Start MariaDB (MySQL-compatible)
+      - name: Set up MariaDB
+        uses: ankane/setup-mariadb@v1
+        with:
+          mariadb-version: 11.4 
+          database: fos_db
+          # The action sets the host to 127.0.0.1 and user to 'runneradmin' (no password)
+          
+      # Step 5: Import database dump
+      - name: Import database dump
+        shell: pwsh
+        run: |
+          Write-Host "Adding MySQL client to PATH..." -ForegroundColor Cyan
+          $mysqlBinPath = "C:\Program Files\MySQL\MySQL Server 8.0\bin"
+          $env:Path = "$mysqlBinPath;$env:Path"
+          
+          Write-Host "Waiting for MariaDB service..." -ForegroundColor Cyan
+          Start-Sleep -Seconds 5 
+          
+          Write-Host "Importing database..." -ForegroundColor Cyan
+          cmd /c "mysql -h 127.0.0.1 -u runneradmin -D fos_db < ""fos\database\fos_db.sql"""
+          
+          Write-Host "`nVerifying tables:" -ForegroundColor Cyan
+          mysql -h 127.0.0.1 -u runneradmin -D fos_db -e "SHOW TABLES;"
+          Write-Host "✅ Database setup complete" -ForegroundColor Green
+          
+      # Step 6: Start PHP server and run tests (combined to keep server alive)
+      - name: Start PHP server and run Selenium tests
+        shell: pwsh
+        run: |
+          Write-Host "Setting up PHP server environment..." -ForegroundColor Cyan
+          
+          # Verify PHP installation
+          Write-Host "PHP version:" -ForegroundColor Yellow
+          php --version
+          
+          # Get PHP executable directory
+          Write-Host "`nLocating PHP installation..." -ForegroundColor Yellow
+          $phpExePath = (Get-Command php).Source
+          $phpDir = Split-Path -Parent $phpExePath
+          Write-Host "PHP directory: $phpDir" -ForegroundColor Cyan
+          
+          # Get extension directory (might be relative, so we need to make it absolute)
+          $phpExtDirRaw = php -r "echo ini_get('extension_dir');"
+          Write-Host "Extension directory (raw): $phpExtDirRaw" -ForegroundColor Yellow
+          
+          # Convert to absolute path if it's relative
+          if ([System.IO.Path]::IsPathRooted($phpExtDirRaw)) {
+              $phpExtDir = $phpExtDirRaw
+          } else {
+              $phpExtDir = Join-Path $phpDir $phpExtDirRaw
+          }
+          Write-Host "Extension directory (absolute): $phpExtDir" -ForegroundColor Cyan
+          
+          # Check if mysqli extension file exists
+          Write-Host "`nChecking for mysqli extension files..." -ForegroundColor Yellow
+          if (Test-Path $phpExtDir) {
+              $mysqliFiles = Get-ChildItem "$phpExtDir" -Filter "*mysqli*" -ErrorAction SilentlyContinue
+              if ($mysqliFiles) {
+                  Write-Host "Found mysqli extensions:" -ForegroundColor Green
+                  $mysqliFiles | ForEach-Object { Write-Host "  - $($_.Name)" -ForegroundColor Green }
+              } else {
+                  Write-Host "Warning: No mysqli extension files found" -ForegroundColor Yellow
+              }
+          } else {
+              Write-Host "ERROR: Extension directory does not exist: $phpExtDir" -ForegroundColor Red
+              exit 1
+          }
+          
+          Set-Location -Path "fos"
+          
+          # Create php.ini with mysqli enabled
+          Write-Host "`nCreating php.ini..." -ForegroundColor Cyan
+          $phpIniContent = @(
+              "display_errors = On",
+              "error_reporting = E_ALL",
+              "extension_dir = `"$phpExtDir`"",
+              "extension=mysqli"
+          )
+          $phpIniContent | Out-File -FilePath "php.ini" -Encoding ASCII
+          
+          Write-Host "php.ini created" -ForegroundColor Green
+          
+          # Start PHP server using Start-Job
+          Write-Host "`nStarting PHP server as background job..." -ForegroundColor Cyan
+          
+          $serverJob = Start-Job -ScriptBlock {
+              param($fosPath, $phpIniPath)
+              Set-Location $fosPath
+              & php -S 127.0.0.1:8000 -c $phpIniPath 2>&1
+          } -ArgumentList (Get-Location).Path, "php.ini"
+          
+          Write-Host "PHP Server Job ID: $($serverJob.Id)" -ForegroundColor Yellow
+          
+          Set-Location -Path ".."
+          
+          # Wait for server to be ready
+          Write-Host "Waiting for PHP server to be ready..." -ForegroundColor Cyan
+          Start-Sleep -Seconds 5
+          
+          $serverReady = $false
+          for ($i = 1; $i -le 15; $i++) {
+              try {
+                  $response = Invoke-WebRequest -Uri "http://127.0.0.1:8000/" -UseBasicParsing -TimeoutSec 5 -ErrorAction Stop
+                  if ($response.StatusCode -eq 200) {
+                      Write-Host "PHP server responding successfully" -ForegroundColor Green
+                      $serverReady = $true
+                      break
+                  }
+              } catch {
+                  Write-Host "Waiting for server... (Attempt $i/15)" -ForegroundColor Yellow
+                  Start-Sleep -Seconds 2
+              }
+          }
+          
+          if (-not $serverReady) {
+              Write-Host "PHP server failed to start" -ForegroundColor Red
+              Receive-Job -Id $serverJob.Id
+              exit 1
+          }
+          
+          # Verify job is running
+          $jobState = (Get-Job -Id $serverJob.Id).State
+          Write-Host "PHP server job state: $jobState" -ForegroundColor Green
+          
+          # Now run the Selenium tests while server is running
+          Write-Host "`n========================================" -ForegroundColor Cyan
+          Write-Host "Running Selenium Tests" -ForegroundColor Cyan
+          Write-Host "========================================`n" -ForegroundColor Cyan
+          
+          # Set environment variable
+          $env:GITHUB_ACTIONS = "true"
+          
+          # Verify test files
+          if (Test-Path "test1.py") {
+              Write-Host "test1.py found" -ForegroundColor Green
+          }
+          if (Test-Path "test_cases.csv") {
+              Write-Host "test_cases.csv found" -ForegroundColor Green
+              $testCount = (Import-Csv "test_cases.csv").Count
+              Write-Host "Number of test cases: $testCount`n" -ForegroundColor Cyan
+          }
+          
+          # Run tests
+          python test1.py
+          $testExitCode = $LASTEXITCODE
+          
+          Write-Host "`n========================================" -ForegroundColor Cyan
+          Write-Host "Test execution completed with exit code: $testExitCode" -ForegroundColor $(if ($testExitCode -eq 0) { "Green" } else { "Red" })
+          Write-Host "========================================`n" -ForegroundColor Cyan
+          
+          # Check server status after tests
+          $jobState = (Get-Job -Id $serverJob.Id).State
+          Write-Host "PHP server job state after tests: $jobState" -ForegroundColor Yellow
+          
+          # Stop the server job
+          Stop-Job -Id $serverJob.Id
+          Remove-Job -Id $serverJob.Id
+          
+          # Exit with test result
+          exit $testExitCode
+      
+      # Step 7: Upload test screenshots
+      - name: Upload test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-screenshots-windows
+          path: "*.png"
+          if-no-files-found: ignore
+      
+      # Step 8: Show detailed logs on failure
+      - name: Show detailed logs (if tests fail)
+        if: failure()
+        shell: pwsh
+        run: |
+          Write-Host "=== Checking for PHP background jobs ===" -ForegroundColor Yellow
+          Get-Job -ErrorAction SilentlyContinue | Format-Table
+          
+          Write-Host "`n=== Testing Server Connection ===" -ForegroundColor Yellow
+          try {
+              $response = Invoke-WebRequest -Uri "http://127.0.0.1:8000/" -UseBasicParsing -TimeoutSec 5
+              Write-Host "Server responded with status: $($response.StatusCode)" -ForegroundColor Green
+          } catch {
+              Write-Host "Cannot connect to server: $($_.Exception.Message)" -ForegroundColor Red
+          }
+          
+          Write-Host "`n=== PHP Configuration (php.ini in fos/) ===" -ForegroundColor Yellow
+          if (Test-Path "fos\php.ini") {
+              Get-Content "fos\php.ini"
+          } else {
+              Write-Host "php.ini not found" -ForegroundColor Red
+          }
+          
+          Write-Host "`n=== Network Connections on Port 8000 ===" -ForegroundColor Yellow
+          netstat -ano | Select-String "8000"
