@@ -133,8 +133,22 @@ def parse_current_run():
         passed = int(passed_match.group(1)) if passed_match else 0
         failed = int(failed_match.group(1)) if failed_match else 0
         
+        # Try multiple patterns for duration
+        duration = 0
+        
+        # Pattern 1: "in 125.43s" (most common)
         duration_match = re.search(r'in ([\d.]+)s', content)
-        duration = float(duration_match.group(1)) if duration_match else 0
+        if duration_match:
+            duration = float(duration_match.group(1))
+            print(f"   ✅ Parsed duration from test-report.html: {duration}s")
+        else:
+            # Pattern 2: "Duration: 125.43 seconds"
+            duration_match = re.search(r'Duration:?\s*([\d.]+)\s*seconds?', content, re.IGNORECASE)
+            if duration_match:
+                duration = float(duration_match.group(1))
+                print(f"   ✅ Parsed duration (alt format): {duration}s")
+            else:
+                print(f"   ⚠️  Could not find duration in test-report.html")
         
         return {
             'status': 'success' if failed == 0 else 'failure',
@@ -143,6 +157,7 @@ def parse_current_run():
             'duration': duration,
             'duration_seconds': duration,  # Add this for consistency with API runs
             'created_at': datetime.now().isoformat()
+        }
         }
     except Exception as e:
         print(f"âš ï¸  Could not parse current run: {e}")
