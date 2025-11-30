@@ -1,4 +1,4 @@
-# Food Ordering System - Automated Testing Project
+# Dessert Shop - Automated Testing Project
 
 ![Test on Ubuntu](../../actions/workflows/test-ubuntu.yml/badge.svg)
 ![Test on Windows](../../actions/workflows/test-windows.yml/badge.svg)
@@ -14,7 +14,7 @@ A web-based dessert shop ordering system that allows customers to browse the men
 - Automatic price calculation with SST (6%)
 - Late evening discount (50% off)
 - Comprehensive automated testing suite
-- Cross-platform CI/CD with GitHub Actions
+- Cross-platform testing GitHub Actions
 
 ## Application Interface
 
@@ -45,7 +45,7 @@ The cart page shows selected items, quantities, subtotal, SST, available discoun
 - **Python 3.11** - Test scripting
 - **unittest** - Test framework
 - **GitHub Actions** - Continuous integration
-- **Cross-platform testing** - Ubuntu 22.04 & Windows Server 2025
+- **Cross-platform testing** - Ubuntu 24.04 & Windows Server 2025
 
 ## Test Suite
 
@@ -55,6 +55,7 @@ The automated test suite includes:
 - **Price calculation verification** (including discounts and taxes)
 - **Screenshot capture** for passed and failed tests
 - **CSV-driven testing** for easy test case management
+- **Report Generation** for overview of run worklfows' status
 
 ### Test Execution
 
@@ -84,6 +85,7 @@ Both platforms use:
 │   ├── test-ubuntu.yml           # Ubuntu test workflow
 │   └── test-windows.yml          # Windows test workflow
 ├── test1.py                      # Selenium test script
+├── report.py                     # Report Generation
 ├── test_cases.csv                # Test case data
 ├── requirements.txt              # Python dependencies
 └── README.md                     # This file
@@ -103,7 +105,7 @@ Both platforms use:
 ## CI/CD Workflows
 
 ### Ubuntu Workflow (`test-ubuntu.yml`)
-- **Runner:** ubuntu-22.04
+- **Runner:** ubuntu-24.04
 - **Database:** MySQL 8.0 (service container)
 - **User:** root (no password)
 - **Features:** Cached Chrome installation for faster builds
