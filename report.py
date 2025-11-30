@@ -137,29 +137,25 @@ def parse_current_run():
         duration = 0
         
         # Pattern 1: "10 passed in 265.43 seconds" (pytest console output)
-        # FIXED: Require at least one digit
-        duration_match = re.search(r'\d+ passed.*?in ([\d]+\.?[\d]*) seconds?', content, re.IGNORECASE)
+        duration_match = re.search(r'\d+ passed.*?in ([\d.]+) seconds?', content, re.IGNORECASE)
         if duration_match:
             duration = float(duration_match.group(1))
             print(f"   ✅ Parsed duration (pytest 'X passed in Y seconds'): {duration}s")
         else:
             # Pattern 2: "in 265.43s" (short format)
-            # FIXED: Require at least one digit before optional decimal
-            duration_match = re.search(r'in ([\d]+\.?[\d]*)s(?!\w)', content)
+            duration_match = re.search(r'in ([\d.]+)s(?!\w)', content)
             if duration_match:
                 duration = float(duration_match.group(1))
                 print(f"   ✅ Parsed duration (short 'in Ys'): {duration}s")
             else:
                 # Pattern 3: "Duration: 265.43" or "Duration 265.43"
-                # FIXED: Require at least one digit
-                duration_match = re.search(r'Duration:?\s*([\d]+\.?[\d]*)', content, re.IGNORECASE)
+                duration_match = re.search(r'Duration:?\s*([\d.]+)', content, re.IGNORECASE)
                 if duration_match:
                     duration = float(duration_match.group(1))
                     print(f"   ✅ Parsed duration (labeled): {duration}s")
                 else:
                     # Pattern 4: Look in summary section
-                    # FIXED: Require at least one digit
-                    duration_match = re.search(r'summary[^>]*>.*?([\d]+\.?[\d]*)\s*seconds?', content, re.IGNORECASE | re.DOTALL)
+                    duration_match = re.search(r'summary[^>]*>.*?([\d.]+)\s*seconds?', content, re.IGNORECASE | re.DOTALL)
                     if duration_match:
                         duration = float(duration_match.group(1))
                         print(f"   ✅ Parsed duration (from summary): {duration}s")
@@ -180,9 +176,8 @@ def parse_current_run():
         }
     except Exception as e:
         print(f"   ⚠️  Could not parse current run: {e}")
-        import traceback
-        traceback.print_exc()
         return None
+
 
 def format_duration(seconds):
     """Format duration in seconds to human-readable format (e.g., '5m 30s')"""
