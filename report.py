@@ -36,7 +36,7 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
     all_runs = []
     
     try:
-        print(f"🔍 Fetching workflow runs from: {url}")
+        print(f"Fetching workflow runs from: {url}")
         print(f"   Workflow file: {workflow_file}")
         print(f"   Token available: {'Yes' if token else 'No'}")
         
@@ -48,7 +48,7 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
             print(f"   API Response Status: {response.status_code}")
             
             if response.status_code == 404:
-                print(f"   ⚠️  Workflow file not found. Trying alternative name...")
+                print(f"Workflow file not found. Trying alternative name...")
                 return None
             
             response.raise_for_status()
@@ -63,6 +63,15 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
             for run in workflow_runs:
                 # Only include completed runs
                 if run.get('status') == 'completed':
+                    # Calculate duration in seconds
+                    try:
+                        from dateutil import parser
+                        start_time = parser.parse(run.get('run_started_at', run['created_at']))
+                        end_time = parser.parse(run['updated_at'])
+                        duration_seconds = (end_time - start_time).total_seconds()
+                    except:
+                        duration_seconds = 0
+                    
                     all_runs.append({
                         'id': run['id'],
                         'name': run['name'],
@@ -71,18 +80,19 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
                         'updated_at': run['updated_at'],
                         'run_number': run['run_number'],
                         'html_url': run['html_url'],
-                        'run_started_at': run.get('run_started_at', run['created_at'])
+                        'run_started_at': run.get('run_started_at', run['created_at']),
+                        'duration_seconds': duration_seconds
                     })
             
             # If we got less than per_page results, no need to fetch next page
             if len(workflow_runs) < params['per_page']:
                 break
         
-        print(f"✅ Total workflow runs fetched: {len(all_runs)}")
+        print(f"Total workflow runs fetched: {len(all_runs)}")
         return all_runs
         
     except requests.exceptions.RequestException as e:
-        print(f"❌ Error fetching workflow history: {e}")
+        print(f"Error fetching workflow history: {e}")
         if hasattr(e, 'response') and e.response is not None:
             print(f"   Response content: {e.response.text[:500]}")
         return None
@@ -98,7 +108,7 @@ def get_workflow_filename():
         return 'test-windows.yml'
     
     # Default to ubuntu if can't determine
-    print("⚠️  Could not determine workflow file, defaulting to test-ubuntu.yml")
+    print("Could not determine workflow file, defaulting to test-ubuntu.yml")
     return 'test-ubuntu.yml'
 
 def parse_current_run():
@@ -122,17 +132,31 @@ def parse_current_run():
             'passed': passed,
             'failed': failed,
             'duration': duration,
+            'duration_seconds': duration,  # Add this for consistency with API runs
             'created_at': datetime.now().isoformat()
         }
     except Exception as e:
-        print(f"⚠️  Could not parse current run: {e}")
+        print(f"Could not parse current run: {e}")
         return None
+
+def format_duration(seconds):
+    """Format duration in seconds to human-readable format (e.g., '5m 30s')"""
+    if seconds < 60:
+        return f"{int(seconds)}s"
+    elif seconds < 3600:
+        minutes = int(seconds // 60)
+        secs = int(seconds % 60)
+        return f"{minutes}m {secs}s"
+    else:
+        hours = int(seconds // 3600)
+        minutes = int((seconds % 3600) // 60)
+        return f"{hours}h {minutes}m"
 
 def generate_historical_report(runs_data, output_file='historical-test-report.html'):
     """Generate comprehensive historical report with trends and statistics"""
     
     if not runs_data:
-        print("❌ No runs data available. Cannot generate report.")
+        print("No runs data available. Cannot generate report.")
         return None
     
     # Calculate overall statistics
@@ -366,8 +390,8 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
 <body>
     <div class="container">
         <div class="header">
-            <h1>📊 Historical Test Report</h1>
-            <div class="subtitle">E-commerce Order System - Complete Test History</div>
+            <h1>ðŸ“Š Workflow Test Report</h1>
+            <div class="subtitle">Desset Shop Web Application - Complete Test History</div>
             <div class="timestamp">Generated: {{ timestamp }}</div>
         </div>
         
@@ -393,7 +417,7 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
             </div>
             
             <!-- Charts Section -->
-            <h2 class="section-title">📈 Trends & Analytics</h2>
+            <h2 class="section-title">ðŸ“ˆ Trends & Analytics</h2>
             
             <!-- Single centered chart -->
             <div style="max-width: 600px; margin: 0 auto 40px auto;">
@@ -414,12 +438,13 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
             </div>
             
             <!-- Recent Runs Table -->
-            <h2 class="section-title">🗂️ Recent Test Runs (Last 20)</h2>
+            <h2 class="section-title">ðŸ—‚ï¸ Recent Test Runs (Last 20)</h2>
             <table class="runs-table">
                 <thead>
                     <tr>
                         <th>Run #</th>
                         <th>Date & Time</th>
+                        <th>Duration</th>
                         <th>Status</th>
                         <th>Link</th>
                     </tr>
@@ -429,10 +454,11 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
                     <tr>
                         <td><strong>#{{ run.run_number }}</strong></td>
                         <td>{{ run.created_at }}</td>
+                        <td>{{ run.duration_formatted }}</td>
                         <td><span class="status-badge {{ run.status }}">{{ run.status|upper }}</span></td>
                         <td>
                             {% if run.html_url %}
-                            <a href="{{ run.html_url }}" class="run-link" target="_blank">View Run →</a>
+                            <a href="{{ run.html_url }}" class="run-link" target="_blank">View Run â†’</a>
                             {% else %}
                             Current Run
                             {% endif %}
@@ -484,10 +510,25 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
         const runsData = {{ runs_json|safe }};
         const recentRuns = runsData.slice(0, 20);
         
+        // Helper function to format duration
+        function formatDuration(seconds) {
+            if (seconds < 60) {
+                return `${Math.floor(seconds)}s`;
+            } else if (seconds < 3600) {
+                const minutes = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${minutes}m ${secs}s`;
+            } else {
+                const hours = Math.floor(seconds / 3600);
+                const minutes = Math.floor((seconds % 3600) / 60);
+                return `${hours}h ${minutes}m`;
+            }
+        }
+        
         new Chart(barCtx, {
             type: 'bar',
             data: {
-                labels: recentRuns.map(r => `#${r.run_number}`),
+                labels: recentRuns.map(r => [`#${r.run_number}`, formatDuration(r.duration_seconds || 0)]),
                 datasets: [{
                     label: 'Test Result',
                     data: recentRuns.map(r => r.status === 'success' ? 1 : 0),
@@ -509,6 +550,13 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
+                    x: {
+                        ticks: {
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
                     y: {
                         beginAtZero: true,
                         max: 1,
@@ -521,7 +569,24 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
                     }
                 },
                 plugins: {
-                    legend: { display: false }
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function(context) {
+                                const index = context[0].dataIndex;
+                                const run = recentRuns[index];
+                                return `Run #${run.run_number}`;
+                            },
+                            afterTitle: function(context) {
+                                const index = context[0].dataIndex;
+                                const run = recentRuns[index];
+                                return `Duration: ${formatDuration(run.duration_seconds || 0)}`;
+                            },
+                            label: function(context) {
+                                return context.parsed.y === 1 ? 'Status: Passed' : 'Status: Failed';
+                            }
+                        }
+                    }
                 }
             }
         });
@@ -530,13 +595,17 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
 </html>
     """
     
-    # Format dates for display
+    # Format dates and durations for display
     for run in runs_data:
         try:
             dt = datetime.fromisoformat(run['created_at'].replace('Z', '+00:00'))
             run['created_at'] = dt.strftime('%Y-%m-%d %H:%M:%S')
         except:
             pass
+        
+        # Format duration
+        duration_seconds = run.get('duration_seconds', 0)
+        run['duration_formatted'] = format_duration(duration_seconds)
     
     template = Template(template_str)
     html_content = template.render(
@@ -554,7 +623,7 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
         f.write(html_content)
     
     print(f"\n{'='*70}")
-    print(f"✅ Historical Report Generated: {output_file}")
+    print(f"âœ… Historical Report Generated: {output_file}")
     print(f"   Total Runs: {total_runs}")
     print(f"   Successful: {successful_runs}")
     print(f"   Failed: {failed_runs}")
@@ -579,14 +648,14 @@ if __name__ == "__main__":
         workflow_file = get_workflow_filename()
         
         print(f"Workflow file: {workflow_file}")
-        print(f"\n📡 Fetching workflow history for {github_repository}...")
+        print(f"\nðŸ“¡ Fetching workflow history for {github_repository}...")
         
         runs = fetch_workflow_runs(repo_owner, repo_name, workflow_file, github_token)
         
         # If first workflow file didn't work, try the other one
         if runs is None:
             alt_workflow = 'test-windows.yml' if workflow_file == 'test-ubuntu.yml' else 'test-ubuntu.yml'
-            print(f"\n🔄 Trying alternative workflow: {alt_workflow}")
+            print(f"\nðŸ”„ Trying alternative workflow: {alt_workflow}")
             runs = fetch_workflow_runs(repo_owner, repo_name, alt_workflow, github_token)
         
         if runs and len(runs) > 0:
@@ -599,11 +668,11 @@ if __name__ == "__main__":
                 current_run['name'] = os.getenv('GITHUB_WORKFLOW', 'Current Test')
                 current_run['html_url'] = None
                 runs.insert(0, current_run)
-                print(f"✅ Added current run to history (Run #{current_run['run_number']})")
+                print(f"âœ… Added current run to history (Run #{current_run['run_number']})")
             
             generate_historical_report(runs, 'historical-test-report.html')
         else:
-            print("\n❌ Could not fetch workflow runs from GitHub API.")
+            print("\nâŒ Could not fetch workflow runs from GitHub API.")
             print("   This might be due to:")
             print("   - Token permissions issue")
             print("   - API rate limiting")
@@ -618,10 +687,10 @@ if __name__ == "__main__":
                 current_run['html_url'] = None
                 generate_historical_report([current_run], 'historical-test-report.html')
             else:
-                print("❌ Cannot generate report without any run data.")
+                print("âŒ Cannot generate report without any run data.")
                 exit(1)
     else:
-        print("\n⚠️  Not running in GitHub Actions environment.")
+        print("\nâš ï¸  Not running in GitHub Actions environment.")
         print("   GITHUB_REPOSITORY not set.")
         print("   Generating report with current run only...")
         
@@ -632,5 +701,5 @@ if __name__ == "__main__":
             current_run['html_url'] = None
             generate_historical_report([current_run], 'historical-test-report.html')
         else:
-            print("❌ Cannot generate report without any run data.")
+            print("âŒ Cannot generate report without any run data.")
             exit(1)
