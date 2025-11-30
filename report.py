@@ -36,7 +36,7 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
     all_runs = []
     
     try:
-        print(f"ðŸ” Fetching workflow runs from: {url}")
+        print(f"Fetching workflow runs from: {url}")
         print(f"   Workflow file: {workflow_file}")
         print(f"   Token available: {'Yes' if token else 'No'}")
         
@@ -48,7 +48,7 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
             print(f"   API Response Status: {response.status_code}")
             
             if response.status_code == 404:
-                print(f"   âš ï¸  Workflow file not found. Trying alternative name...")
+                print(f"Workflow file not found. Trying alternative name...")
                 return None
             
             response.raise_for_status()
@@ -97,11 +97,11 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
             if len(workflow_runs) < params['per_page']:
                 break
         
-        print(f"âœ… Total workflow runs fetched: {len(all_runs)}")
+        print(f"Total workflow runs fetched: {len(all_runs)}")
         return all_runs
         
     except requests.exceptions.RequestException as e:
-        print(f"âŒ Error fetching workflow history: {e}")
+        print(f"Error fetching workflow history: {e}")
         if hasattr(e, 'response') and e.response is not None:
             print(f"   Response content: {e.response.text[:500]}")
         return None
@@ -117,7 +117,7 @@ def get_workflow_filename():
         return 'test-windows.yml'
     
     # Default to ubuntu if can't determine
-    print("âš ï¸  Could not determine workflow file, defaulting to test-ubuntu.yml")
+    print("Could not determine workflow file, defaulting to test-ubuntu.yml")
     return 'test-ubuntu.yml'
 
 def parse_current_run():
@@ -196,7 +196,7 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
     """Generate comprehensive historical report with trends and statistics"""
     
     if not runs_data:
-        print("âŒ No runs data available. Cannot generate report.")
+        print("No runs data available. Cannot generate report.")
         return None
     
     # Calculate overall statistics
@@ -430,8 +430,8 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
 <body>
     <div class="container">
         <div class="header">
-            <h1>ðŸ“Š Historical Test Report</h1>
-            <div class="subtitle">E-commerce Order System - Complete Test History</div>
+            <h1>Workflow Test Report</h1>
+            <div class="subtitle">Dessert Shop Web Application - Complete Test History</div>
             <div class="timestamp">Generated: {{ timestamp }}</div>
         </div>
         
@@ -457,7 +457,7 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
             </div>
             
             <!-- Charts Section -->
-            <h2 class="section-title">ðŸ“ˆ Trends & Analytics</h2>
+            <h2 class="section-title">Trends & Analytics</h2>
             
             <!-- Single centered chart -->
             <div style="max-width: 600px; margin: 0 auto 40px auto;">
@@ -478,7 +478,7 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
             </div>
             
             <!-- Recent Runs Table -->
-            <h2 class="section-title">ðŸ—‚ï¸ Recent Test Runs (Last 20)</h2>
+            <h2 class="section-title">Recent Test Runs (Last 20)</h2>
             <table class="runs-table">
                 <thead>
                     <tr>
@@ -670,7 +670,7 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
         f.write(html_content)
     
     print(f"\n{'='*70}")
-    print(f"âœ… Historical Report Generated: {output_file}")
+    print(f"Historical Report Generated: {output_file}")
     print(f"   Total Runs: {total_runs}")
     print(f"   Successful: {successful_runs}")
     print(f"   Failed: {failed_runs}")
@@ -695,14 +695,14 @@ if __name__ == "__main__":
         workflow_file = get_workflow_filename()
         
         print(f"Workflow file: {workflow_file}")
-        print(f"\nðŸ“¡ Fetching workflow history for {github_repository}...")
+        print(f"\nFetching workflow history for {github_repository}...")
         
         runs = fetch_workflow_runs(repo_owner, repo_name, workflow_file, github_token)
         
         # If first workflow file didn't work, try the other one
         if runs is None:
             alt_workflow = 'test-windows.yml' if workflow_file == 'test-ubuntu.yml' else 'test-ubuntu.yml'
-            print(f"\nðŸ”„ Trying alternative workflow: {alt_workflow}")
+            print(f"\nTrying alternative workflow: {alt_workflow}")
             runs = fetch_workflow_runs(repo_owner, repo_name, alt_workflow, github_token)
         
         if runs and len(runs) > 0:
@@ -715,11 +715,11 @@ if __name__ == "__main__":
                 current_run['name'] = os.getenv('GITHUB_WORKFLOW', 'Current Test')
                 current_run['html_url'] = None
                 runs.insert(0, current_run)
-                print(f"âœ… Added current run to history (Run #{current_run['run_number']})")
+                print(f"Added current run to history (Run #{current_run['run_number']})")
             
             generate_historical_report(runs, 'historical-test-report.html')
         else:
-            print("\nâŒ Could not fetch workflow runs from GitHub API.")
+            print("\nCould not fetch workflow runs from GitHub API.")
             print("   This might be due to:")
             print("   - Token permissions issue")
             print("   - API rate limiting")
@@ -734,10 +734,10 @@ if __name__ == "__main__":
                 current_run['html_url'] = None
                 generate_historical_report([current_run], 'historical-test-report.html')
             else:
-                print("âŒ Cannot generate report without any run data.")
+                print("Cannot generate report without any run data.")
                 exit(1)
     else:
-        print("\nâš ï¸  Not running in GitHub Actions environment.")
+        print("\nNot running in GitHub Actions environment.")
         print("   GITHUB_REPOSITORY not set.")
         print("   Generating report with current run only...")
         
