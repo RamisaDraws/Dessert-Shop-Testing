@@ -158,7 +158,7 @@ def parse_current_run():
             'duration_seconds': duration,  # Add this for consistency with API runs
             'created_at': datetime.now().isoformat()
         }
-        }
+        
     except Exception as e:
         print(f"âš ï¸  Could not parse current run: {e}")
         return None
