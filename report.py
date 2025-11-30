@@ -133,35 +133,51 @@ def parse_current_run():
         passed = int(passed_match.group(1)) if passed_match else 0
         failed = int(failed_match.group(1)) if failed_match else 0
         
-        # Try multiple patterns for duration
+        # Try multiple patterns for duration (ordered by likelihood)
         duration = 0
         
-        # Pattern 1: "in 125.43s" (most common)
-        duration_match = re.search(r'in ([\d.]+)s', content)
+        # Pattern 1: "10 passed in 265.43 seconds" (pytest console output)
+        duration_match = re.search(r'\d+ passed.*?in ([\d.]+) seconds?', content, re.IGNORECASE)
         if duration_match:
             duration = float(duration_match.group(1))
-            print(f"   ✅ Parsed duration from test-report.html: {duration}s")
+            print(f"   ✅ Parsed duration (pytest 'X passed in Y seconds'): {duration}s")
         else:
-            # Pattern 2: "Duration: 125.43 seconds"
-            duration_match = re.search(r'Duration:?\s*([\d.]+)\s*seconds?', content, re.IGNORECASE)
+            # Pattern 2: "in 265.43s" (short format)
+            duration_match = re.search(r'in ([\d.]+)s(?!\w)', content)
             if duration_match:
                 duration = float(duration_match.group(1))
-                print(f"   ✅ Parsed duration (alt format): {duration}s")
+                print(f"   ✅ Parsed duration (short 'in Ys'): {duration}s")
             else:
-                print(f"   ⚠️  Could not find duration in test-report.html")
+                # Pattern 3: "Duration: 265.43" or "Duration 265.43"
+                duration_match = re.search(r'Duration:?\s*([\d.]+)', content, re.IGNORECASE)
+                if duration_match:
+                    duration = float(duration_match.group(1))
+                    print(f"   ✅ Parsed duration (labeled): {duration}s")
+                else:
+                    # Pattern 4: Look in summary section
+                    duration_match = re.search(r'summary[^>]*>.*?([\d.]+)\s*seconds?', content, re.IGNORECASE | re.DOTALL)
+                    if duration_match:
+                        duration = float(duration_match.group(1))
+                        print(f"   ✅ Parsed duration (from summary): {duration}s")
+                    else:
+                        print(f"   ⚠️  Could not find duration - Showing file snippet for debugging:")
+                        # Show first part with 'passed' keyword
+                        passed_context = re.search(r'.{0,200}passed.{0,200}', content, re.IGNORECASE)
+                        if passed_context:
+                            print(f"      Context: ...{passed_context.group(0)}...")
         
         return {
             'status': 'success' if failed == 0 else 'failure',
             'passed': passed,
             'failed': failed,
             'duration': duration,
-            'duration_seconds': duration,  # Add this for consistency with API runs
+            'duration_seconds': duration,
             'created_at': datetime.now().isoformat()
         }
-        
     except Exception as e:
-        print(f"âš ï¸  Could not parse current run: {e}")
+        print(f"   ⚠️  Could not parse current run: {e}")
         return None
+
 
 def format_duration(seconds):
     """Format duration in seconds to human-readable format (e.g., '5m 30s')"""
