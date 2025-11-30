@@ -7,6 +7,9 @@ jobs:
   test:
     runs-on: windows-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     
     steps:
       # Step 1: Check out repository
@@ -61,7 +64,7 @@ jobs:
           Write-Host "✅ Database setup complete" -ForegroundColor Green
           
       # Step 6: Start PHP server and run tests (combined to keep server alive)
-      - name: Start PHP server and run Selenium tests
+      - name: Start PHP server and run Selenium tests with pytest
         shell: pwsh
         run: |
           Write-Host "Setting up PHP server environment..." -ForegroundColor Cyan
@@ -159,9 +162,9 @@ jobs:
           $jobState = (Get-Job -Id $serverJob.Id).State
           Write-Host "PHP server job state: $jobState" -ForegroundColor Green
           
-          # Now run the Selenium tests while server is running
+          # Now run the Selenium tests with pytest and HTML report generation
           Write-Host "`n========================================" -ForegroundColor Cyan
-          Write-Host "Running Selenium Tests" -ForegroundColor Cyan
+          Write-Host "Running Selenium Tests with pytest" -ForegroundColor Cyan
           Write-Host "========================================`n" -ForegroundColor Cyan
           
           # Set environment variable
@@ -177,12 +180,13 @@ jobs:
               Write-Host "Number of test cases: $testCount`n" -ForegroundColor Cyan
           }
           
-          # Run tests
-          python test1.py
+          # Run tests with pytest-html
+          pytest test1.py --html=test-report.html --self-contained-html -v
           $testExitCode = $LASTEXITCODE
           
           Write-Host "`n========================================" -ForegroundColor Cyan
           Write-Host "Test execution completed with exit code: $testExitCode" -ForegroundColor $(if ($testExitCode -eq 0) { "Green" } else { "Red" })
+          Write-Host "HTML Report generated: test-report.html" -ForegroundColor Green
           Write-Host "========================================`n" -ForegroundColor Cyan
           
           # Check server status after tests
@@ -196,7 +200,22 @@ jobs:
           # Exit with test result
           exit $testExitCode
       
-      # Step 7: Upload test screenshots
+      # Step 7: Generate comprehensive test report with historical workflow data
+      - name: Generate test report with historical workflow data
+        if: always()
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          Write-Host "Generating test report with historical workflow data..." -ForegroundColor Cyan
+          python report.py
+          if ($LASTEXITCODE -eq 0) {
+              Write-Host "✅ Test report generated: historical-test-report.html" -ForegroundColor Green
+          } else {
+              Write-Host "⚠️  Warning: Test report generation failed" -ForegroundColor Yellow
+          }
+      
+      # Step 8: Upload test screenshots
       - name: Upload test screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -205,7 +224,18 @@ jobs:
           path: "*.png"
           if-no-files-found: ignore
       
-      # Step 8: Show detailed logs on failure
+      # Step 9: Upload HTML test reports
+      - name: Upload HTML test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-windows
+          path: |
+            test-report.html
+            historical-test-report.html
+          if-no-files-found: warn
+      
+      # Step 10: Show detailed logs on failure
       - name: Show detailed logs (if tests fail)
         if: failure()
         shell: pwsh
