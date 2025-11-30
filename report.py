@@ -36,7 +36,7 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
     all_runs = []
     
     try:
-        print(f"Fetching workflow runs from: {url}")
+        print(f"ðŸ” Fetching workflow runs from: {url}")
         print(f"   Workflow file: {workflow_file}")
         print(f"   Token available: {'Yes' if token else 'No'}")
         
@@ -48,7 +48,7 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
             print(f"   API Response Status: {response.status_code}")
             
             if response.status_code == 404:
-                print(f"Workflow file not found. Trying alternative name...")
+                print(f"   âš ï¸  Workflow file not found. Trying alternative name...")
                 return None
             
             response.raise_for_status()
@@ -66,10 +66,19 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
                     # Calculate duration in seconds
                     try:
                         from dateutil import parser
-                        start_time = parser.parse(run.get('run_started_at', run['created_at']))
+                        run_started = run.get('run_started_at')
+                        if not run_started:
+                            # Fallback: use created_at
+                            run_started = run['created_at']
+                            print(f"   ⚠️  Run #{run['run_number']}: No run_started_at, using created_at")
+                        
+                        start_time = parser.parse(run_started)
                         end_time = parser.parse(run['updated_at'])
                         duration_seconds = (end_time - start_time).total_seconds()
-                    except:
+                        
+                        print(f"   Run #{run['run_number']}: Duration = {duration_seconds:.1f}s")
+                    except Exception as e:
+                        print(f"   ❌ Run #{run['run_number']}: Duration calculation failed: {e}")
                         duration_seconds = 0
                     
                     all_runs.append({
@@ -88,11 +97,11 @@ def fetch_workflow_runs(repo_owner, repo_name, workflow_file, token=None):
             if len(workflow_runs) < params['per_page']:
                 break
         
-        print(f"Total workflow runs fetched: {len(all_runs)}")
+        print(f"âœ… Total workflow runs fetched: {len(all_runs)}")
         return all_runs
         
     except requests.exceptions.RequestException as e:
-        print(f"Error fetching workflow history: {e}")
+        print(f"âŒ Error fetching workflow history: {e}")
         if hasattr(e, 'response') and e.response is not None:
             print(f"   Response content: {e.response.text[:500]}")
         return None
@@ -108,7 +117,7 @@ def get_workflow_filename():
         return 'test-windows.yml'
     
     # Default to ubuntu if can't determine
-    print("Could not determine workflow file, defaulting to test-ubuntu.yml")
+    print("âš ï¸  Could not determine workflow file, defaulting to test-ubuntu.yml")
     return 'test-ubuntu.yml'
 
 def parse_current_run():
@@ -136,7 +145,7 @@ def parse_current_run():
             'created_at': datetime.now().isoformat()
         }
     except Exception as e:
-        print(f"Could not parse current run: {e}")
+        print(f"âš ï¸  Could not parse current run: {e}")
         return None
 
 def format_duration(seconds):
@@ -156,7 +165,7 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
     """Generate comprehensive historical report with trends and statistics"""
     
     if not runs_data:
-        print("No runs data available. Cannot generate report.")
+        print("âŒ No runs data available. Cannot generate report.")
         return None
     
     # Calculate overall statistics
@@ -390,8 +399,8 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
 <body>
     <div class="container">
         <div class="header">
-            <h1>ðŸ“Š Workflow Test Report</h1>
-            <div class="subtitle">Desset Shop Web Application - Complete Test History</div>
+            <h1>ðŸ“Š Historical Test Report</h1>
+            <div class="subtitle">E-commerce Order System - Complete Test History</div>
             <div class="timestamp">Generated: {{ timestamp }}</div>
         </div>
         
@@ -606,6 +615,13 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
         # Format duration
         duration_seconds = run.get('duration_seconds', 0)
         run['duration_formatted'] = format_duration(duration_seconds)
+        # Debug output
+        if duration_seconds == 0:
+            print(f"   ⚠️  Run #{run.get('run_number', '?')}: duration_seconds = 0")
+    
+    # Debug: Check if any runs have non-zero duration
+    non_zero_durations = [r for r in runs_data if r.get('duration_seconds', 0) > 0]
+    print(f"\n📊 Runs with non-zero duration: {len(non_zero_durations)} out of {len(runs_data)}")
     
     template = Template(template_str)
     html_content = template.render(
