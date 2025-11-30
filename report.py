@@ -498,7 +498,7 @@ def generate_historical_report(runs_data, output_file='historical-test-report.ht
                         <td><span class="status-badge {{ run.status }}">{{ run.status|upper }}</span></td>
                         <td>
                             {% if run.html_url %}
-                            <a href="{{ run.html_url }}" class="run-link" target="_blank">View Run â†’</a>
+                            <a href="{{ run.html_url }}" class="run-link" target="_blank">View Run </a>
                             {% else %}
                             Current Run
                             {% endif %}
